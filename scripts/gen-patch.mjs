@@ -4,22 +4,23 @@
 // we never hand-copy the ~130 rows. This script reads the preset straight out of
 // the running build (its app.asar) and rewrites only the fields that identify
 // our own preset. Run it with the harness binary so the virtual asar path is
-// readable:
+// readable (or set DSH_ROOT and use a plain node):
 //
-//   $env:ELECTRON_RUN_AS_NODE=1
-//   & "D:\大肥鱼\DeepSeek Harness.exe" scripts\gen-patch.mjs
+//   $env:ELECTRON_RUN_AS_NODE = '1'
+//   & "<DSH executable>" scripts\gen-patch.mjs
 //
 // Re-run it after a DSH upgrade to pick up new standard rows.
 
 import fs from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { dshRoot as resolveDshRoot, standardPresetPath } from './lib/dsh-paths.mjs'
 
 const here = path.dirname(fileURLToPath(import.meta.url))
 const bundleRoot = path.resolve(here, '..')
-const dshRoot = 'D:\\大肥鱼\\resources\\app.asar\\dsh'
-const standardPatch = path.join(dshRoot, 'node_modules', '@deepseek-ai', 'dsh-web-app', 'presets', 'standard.patch.yml')
-const dshVersion = JSON.parse(fs.readFileSync(path.join(dshRoot, 'package.json'), 'utf8')).version
+const dshRootPath = resolveDshRoot()
+const standardPatch = standardPresetPath()
+const dshVersion = JSON.parse(fs.readFileSync(path.join(dshRootPath, 'package.json'), 'utf8')).version
 
 const lines = fs.readFileSync(standardPatch, 'utf8').split(/\r?\n/)
 const anchorIndex = lines.findIndex(line => line.startsWith('          - id: persona'))

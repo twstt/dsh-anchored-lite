@@ -10,13 +10,13 @@ import fs from 'node:fs'
 import path from 'node:path'
 import { createRequire } from 'node:module'
 import { fileURLToPath } from 'node:url'
+import { profilePackage, standardPresetPath } from './lib/dsh-paths.mjs'
 
 const here = path.dirname(fileURLToPath(import.meta.url))
 const bundleRoot = path.resolve(here, '..')
-const dshRoot = 'D:\\大肥鱼\\resources\\app.asar\\dsh'
-const standardPatch = path.join(dshRoot, 'node_modules', '@deepseek-ai', 'dsh-web-app', 'presets', 'standard.patch.yml')
+const standardPatch = standardPresetPath()
 
-const require = createRequire('C:/Users/lenovo/.dsh/profiles/desktop/package.json')
+const require = createRequire(profilePackage())
 const yaml = require('js-yaml')
 
 const jsTag = new yaml.Type('tag:yaml.org,2002:js', { kind: 'scalar', construct: data => ({ __js: data }) })

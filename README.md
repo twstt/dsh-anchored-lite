@@ -68,7 +68,7 @@ dsh plugin add github:twstt/dsh-anchored-lite
 ### 从本地目录安装（开发用）
 
 ```text
-plugin_manager({ action: "install_bundle", target: "D:\\大肥鱼\\工作区3\\plugins\\dsh-anchored-lite" })
+plugin_manager({ action: "install_bundle", target: "<本仓库目录的绝对路径>" })
 plugin_manager({ action: "list_plugins", offset: 0, limit: 100 })
 ```
 
@@ -90,15 +90,21 @@ plugin_manager({ action: "remove_bundle", target: "dsh-anchored-lite" })
 | `scripts/check-yaml.mjs` | 用 js-yaml 解析 patch 并断言结构（行数、核心行、快照逐字节一致）。 |
 | `scripts/probe.mjs` | 39 项纯函数断言（分类、人格选择、核心集、phase、applyPersona、keepContexts、计划模式、配置归一化）。 |
 | `scripts/probe-wiring.mjs` | 9 项接线断言：用假 ctx 挂载插件并驱动 `system-prompt/assemble` / `tools/pre-execute`，覆盖首轮裁剪、计划模式例外、promotion、其他预设不受影响。 |
+| `scripts/lib/dsh-paths.mjs` | 定位 DSH 安装目录（`DSH_ROOT`）与 profile（`DSH_HOME`/`DSH_PROFILE`），不写死用户路径。 |
 | `locale/*.json`、`icon.svg` | 插件市场/插件页展示元数据（中文 `zh.json` + 英文 `en.json`）。 |
 
-全部脚本都用 Electron 的 Node 运行（本机没有独立 `node`）：
+脚本需要 profile 里的 `js-yaml` 和当前安装的 preset 快照：
 
 ```powershell
+# 有独立 node
+node scripts\probe.mjs
+node scripts\check-yaml.mjs
+
+# 只有 DSH 桌面版（Windows）：用 Electron 自带的 Node
 $env:ELECTRON_RUN_AS_NODE = '1'
-& 'D:\大肥鱼\DeepSeek Harness.exe' scripts\probe.mjs
-& 'D:\大肥鱼\DeepSeek Harness.exe' scripts\probe-wiring.mjs
-& 'D:\大肥鱼\DeepSeek Harness.exe' scripts\check-yaml.mjs
+& "<DSH 安装目录>\DeepSeek Harness.exe" scripts\probe.mjs
+& "<DSH 安装目录>\DeepSeek Harness.exe" scripts\probe-wiring.mjs
+& "<DSH 安装目录>\DeepSeek Harness.exe" scripts\check-yaml.mjs
 ```
 
 ## 如何核对真实会话
