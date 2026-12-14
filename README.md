@@ -136,6 +136,7 @@ $env:ELECTRON_RUN_AS_NODE = '1'
 
 - 工具裁剪是 schema 级（模型看不到被裁掉的工具）；`enforceToolFilter` 是额外的执行期兜底，不是安全边界。
 - 计划模式不再被裁掉：`respectPlanMode: true`（默认）时，首轮保留 `plan:policy` / `plan:status` 段并把 `exit_plan_mode` 加入核心集，因此计划模式下可以第一轮就提交计划；若目录里没有 `exit_plan_mode`（预设未包含 plan-mode 行），则放弃本次锚定、整轮保持完整提示，避免把会话困在计划模式里。设为 `false` 可恢复"首轮一律只有人格"的行为。
+- 唯一漏判：0.3.x 允许在回合进行中切换计划模式（意图先排队，真实 `plan/mode` 事件在下一次 pre-step 才落盘）。若在首轮请求发出前用这种"排队"方式进入计划模式，首轮会按非计划模式处理（保留人格、不暴露 `exit_plan_mode`），首个工具调用后自动恢复；正常方式（回合空闲时 `/plan`）不受影响。
 - `cordis.patch.yml` 里的预设快照是 0.3.0-rc.2 的 standard 内容；DSH 升级后运行 `gen-patch.mjs` 重新生成并重启，否则新版本新增/改名的预设行不会出现。
 - 参考插件保留安装也无冲突（它的行仍 active 但惰性）；如需清理可单独卸载。
 
