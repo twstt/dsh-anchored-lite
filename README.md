@@ -2,7 +2,7 @@
 
 > 中文（默认） · [English summary](#english-summary)
 
-仿照 [`xiaobright/dsh-anchored-standard`](https://github.com/xiaobright/dsh-anchored-standard) 编写的 DSH 插件（MIT），针对 **DeepSeek Harness 0.2.2-rc.5** 重写了安装与挂载方式。
+仿照 [`xiaobright/dsh-anchored-standard`](https://github.com/xiaobright/dsh-anchored-standard) 编写的 DSH 插件（MIT），针对 **DeepSeek Harness 0.3.0-rc.2** 适配（1.0.x 支持 0.2.2-rc.5）。
 
 **一句话行为**：使用「锚定模式」预设的会话，**第一轮请求**只暴露 shell + 读文件工具（修复类任务加 `edit`、构建类任务加 `write`，计划模式下再加 `exit_plan_mode`），并且系统提示里只有一段任务匹配的人格（计划模式下额外保留 `plan:policy`）；**首个工具调用（或回复）之后**，完整工具目录、标准系统提示段与运行时上下文全部恢复。
 
@@ -15,9 +15,9 @@
 
 ## 为什么不能直接照搬参考插件
 
-参考插件的安装逻辑（`index.js`）把预设文件复制到 `~/.dsh/.agent-presets/<id>/`，靠 DSH 的预设目录自动发现来生效。实测 rc.5 完全**不读取**该目录（应用内没有任何扫描 `.agent-presets` 的代码），所以参考插件在当前版本里是惰性的、从不触发。
+参考插件的安装逻辑（`index.js`）把预设文件复制到 `~/.dsh/.agent-presets/<id>/`，靠 DSH 的预设目录自动发现来生效。实测 0.2.x 与 0.3.x 都**不读取**该目录（应用内没有任何扫描 `.agent-presets` 的代码），所以参考插件在这些版本里是惰性的、从不触发。
 
-本插件改用 rc.5 支持的打包方式：
+本插件改用 DSH 支持的打包方式：
 
 - `cordis.patch.yml` 同时做两件事（一个 patch、两条 insert）：
   1. 插入 `@deepseek-ai/dsh-agent-preset` 声明行（`config.id: anchored-lite`，`config.plugins` 是 standard 预设的完整快照，`order: 40`）；
@@ -28,7 +28,7 @@
 
 | 阶段 | 系统提示段 | 上下文 | 工具目录 |
 | --- | --- | --- | --- |
-| 首轮请求（无 `tool/call`、无 `assistant/message`） | 只有 `anchored-lite-persona`；计划模式下额外保留 `plan:policy` | 清空（`bootstrapContexts: none`） | 核心集：shell + `read`（+ 模式附加项；计划模式下再加 `exit_plan_mode`） |
+| 首轮请求（无 `tool/call`、无 `assistant/message`） | 只有 `anchored-lite-persona`；计划模式下额外保留 `plan:policy` 与 `plan:status` | 清空（`bootstrapContexts: none`） | 核心集：shell + `read`（+ 模式附加项；计划模式下再加 `exit_plan_mode`） |
 | 首个工具调用之后 | 标准段恢复，`persona` 段被替换为锚定人格 | 恢复 | 完整目录 |
 | 已推进的会话 / 续跑会话 | 同上一行 | 恢复 | 完整目录 |
 
@@ -47,13 +47,13 @@
 | `promoteOnReply` | `true` | 首轮只回复、不调用工具时也解除锚定。 |
 | `enforceToolFilter` | `true` | 首轮额外用 `tools/pre-execute` 拒绝核心集以外的工具调用（目录级过滤本身只是 schema 提示）。 |
 | `bootstrapContexts` | `none` | `none` 清空运行时上下文；`all` 原样保留。 |
-| `respectPlanMode` | `true` | 计划模式激活时，首轮保留 `plan:policy` 段并把 `exit_plan_mode` 加入核心集；设为 `false` 则首轮仍然只有人格。 |
+| `respectPlanMode` | `true` | 计划模式激活时，首轮保留 `plan:policy` / `plan:status` 段并把 `exit_plan_mode` 加入核心集；设为 `false` 则首轮仍然只有人格。 |
 | `coreTools.fix` / `.build` / `.neutral` | `['edit']` / `['write']` / `[]` | 在 shell + `read` 之上追加的核心工具名。 |
 | `personas.fix` / `.build` / `.neutral` | 内置英文短人格 | 锚定阶段使用的 persona 文本。 |
 | `flashAppend` | 内置一句 | 模型 id 含 `flash` 时追加到人格末尾。 |
 | `debug` | `false` | 在会话日志里输出一次决策摘要（`console.debug`）。 |
 
-预设行来自 `standard` 快照，`config.id/name/description/order` 可自由改；预设的 `name` 与 `description` 就是会话新建菜单里显示的名字（默认「锚定模式（Anchored Lite）」）。
+预设行来自 `standard` 快照，`config.id/name/description/order` 可自由改；预设的 `name` 与 `description` 就是会话新建菜单里显示的名字（默认「锚定模式」）。
 
 ## 安装
 
@@ -88,6 +88,7 @@ plugin_manager({ action: "remove_bundle", target: "dsh-anchored-lite" })
 | `cordis.patch.yml` | 两条 insert：预设声明 + 根级行为行（由 `scripts/gen-patch.mjs` 生成）。 |
 | `scripts/gen-patch.mjs` | 从已安装的 `dsh-web-app/presets/standard.patch.yml` 重新生成预设快照（升级 DSH 后运行）。 |
 | `scripts/check-yaml.mjs` | 用 js-yaml 解析 patch 并断言结构（行数、核心行、快照逐字节一致）。 |
+| `scripts/check-api.mjs` | 断言插件依赖的 DSH 契约仍在（`agentPresets` 服务、`agent/inbox/inserted`、`tools/pre-execute`、`PreToolDecision`、`system-prompt/assemble`、`plan:policy`、`exit_plan_mode`），升级后先跑它。 |
 | `scripts/probe.mjs` | 39 项纯函数断言（分类、人格选择、核心集、phase、applyPersona、keepContexts、计划模式、配置归一化）。 |
 | `scripts/probe-wiring.mjs` | 9 项接线断言：用假 ctx 挂载插件并驱动 `system-prompt/assemble` / `tools/pre-execute`，覆盖首轮裁剪、计划模式例外、promotion、其他预设不受影响。 |
 | `scripts/lib/dsh-paths.mjs` | 定位 DSH 安装目录（`DSH_ROOT`）与 profile（`DSH_HOME`/`DSH_PROFILE`），不写死用户路径。 |
@@ -104,6 +105,7 @@ node scripts\check-yaml.mjs
 $env:ELECTRON_RUN_AS_NODE = '1'
 & "<DSH 安装目录>\DeepSeek Harness.exe" scripts\probe.mjs
 & "<DSH 安装目录>\DeepSeek Harness.exe" scripts\probe-wiring.mjs
+& "<DSH 安装目录>\DeepSeek Harness.exe" scripts\check-api.mjs
 & "<DSH 安装目录>\DeepSeek Harness.exe" scripts\check-yaml.mjs
 ```
 
@@ -117,22 +119,29 @@ $env:ELECTRON_RUN_AS_NODE = '1'
 
 ## 兼容性与收录
 
-- **DSH 版本**：0.2.2-rc.5（桌面版 / `dsh web`）。预设快照与 rc.5 的 `standard.patch.yml` 逐字节一致。
+- **DSH 版本**：0.3.0-rc.2（桌面版 / `dsh web`）；1.0.x 对应 0.2.2-rc.5。预设快照与 0.3.0-rc.2 的 `standard.patch.yml` 逐字节一致（含 `planning` / `compaction` / `delegation` 三个组与 `tool-document` 行）。
 - **零运行时依赖**：不依赖任何 `@deepseek-ai/*` 包，因此没有 `peerDependencies`；`package.json` 声明了 `dsh.bundle.patch`，安装器可直接识别。
 - **作用范围**：只有使用「锚定模式」预设的会话受影响，standard / minimal / 自定义预设零影响。
 - **分类**：`agi`（AGI Architecture Exploration）；仓库 topic：`dsh-plugin`。
-- **维护**：DSH 升级后运行 `scripts/gen-patch.mjs` 重新生成预设快照并重启。
+- **维护**：DSH 升级后按下面「升级 DSH 之后」的步骤处理。
+
+### 升级 DSH 之后
+
+1. `scripts/gen-patch.mjs`：从新安装的 `dsh-web-app/presets/standard.patch.yml` 重新生成快照（`tool-office` → `tool-document`、组行等增删都会被带上）；
+2. `scripts/check-api.mjs`：确认 `anchor.mjs` 依赖的契约没变；有 FAIL 就说明要改代码，而不是只刷新快照；
+3. `scripts/check-yaml.mjs`、`scripts/probe.mjs`、`scripts/probe-wiring.mjs`：结构与行为自检；
+4. **重启应用**：Host 侧模块按进程缓存，preset 行只在启动时挂载。
 
 ## 已知限制
 
 - 工具裁剪是 schema 级（模型看不到被裁掉的工具）；`enforceToolFilter` 是额外的执行期兜底，不是安全边界。
-- 计划模式不再被裁掉：`respectPlanMode: true`（默认）时，首轮保留 `plan:policy` 段并把 `exit_plan_mode` 加入核心集，因此计划模式下可以第一轮就提交计划；若目录里没有 `exit_plan_mode`（预设未包含 plan-mode 行），则放弃本次锚定、整轮保持完整提示，避免把会话困在计划模式里。设为 `false` 可恢复"首轮一律只有人格"的行为。
-- `cordis.patch.yml` 里的预设快照是 0.2.2-rc.5 的 standard 内容；DSH 升级后运行 `gen-patch.mjs` 重新生成并重装，否则新版本新增的预设行不会出现。
+- 计划模式不再被裁掉：`respectPlanMode: true`（默认）时，首轮保留 `plan:policy` / `plan:status` 段并把 `exit_plan_mode` 加入核心集，因此计划模式下可以第一轮就提交计划；若目录里没有 `exit_plan_mode`（预设未包含 plan-mode 行），则放弃本次锚定、整轮保持完整提示，避免把会话困在计划模式里。设为 `false` 可恢复"首轮一律只有人格"的行为。
+- `cordis.patch.yml` 里的预设快照是 0.3.0-rc.2 的 standard 内容；DSH 升级后运行 `gen-patch.mjs` 重新生成并重启，否则新版本新增/改名的预设行不会出现。
 - 参考插件保留安装也无冲突（它的行仍 active 但惰性）；如需清理可单独卸载。
 
 ## English summary
 
-`dsh-anchored-lite` anchors a session's **first** request: it exposes only the shell tool plus `read` (plus `edit` for fix-style asks, `write` for build-style asks, and `exit_plan_mode` in plan mode), keeps a single task-matched persona section (plus `plan:policy` in plan mode), and drops the runtime-context snapshots. After the first tool call (or first assistant reply when `promoteOnReply` is on) the full tool catalog, the standard prompt sections, and the runtime contexts come back. It ships as a normal DSH bundle: `cordis.patch.yml` inserts an `@deepseek-ai/dsh-agent-preset` declaration (`anchored-lite`, a byte-identical snapshot of the rc.5 `standard` preset) plus a root-scope behavior row; the behavior only touches sessions whose `agentPresets` reports `anchored-lite`, so every other preset is unaffected. Zero runtime dependencies, MIT.
+`dsh-anchored-lite` anchors a session's **first** request: it exposes only the shell tool plus `read` (plus `edit` for fix-style asks, `write` for build-style asks, and `exit_plan_mode` in plan mode), keeps a single task-matched persona section (plus `plan:policy` / `plan:status` in plan mode), and drops the runtime-context snapshots. After the first tool call (or first assistant reply when `promoteOnReply` is on) the full tool catalog, the standard prompt sections, and the runtime contexts come back. It ships as a normal DSH bundle: `cordis.patch.yml` inserts an `@deepseek-ai/dsh-agent-preset` declaration (`anchored-lite`, a byte-identical snapshot of the 0.3.0-rc.2 `standard` preset) plus a root-scope behavior row; the behavior only touches sessions whose `agentPresets` reports `anchored-lite`, so every other preset is unaffected. Zero runtime dependencies, MIT.
 
 ## License
 

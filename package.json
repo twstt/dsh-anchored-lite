@@ -1,6 +1,6 @@
 {
   "name": "dsh-anchored-lite",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "Anchored first request: expose only shell + read (edit for fix work, write for build work) on a session's first request, then restore the full tool catalog and prompt after the first tool call.",
   "type": "module",
   "main": "anchor.mjs",
