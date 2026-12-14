@@ -1,0 +1,44 @@
+{
+  "name": "dsh-anchored-lite",
+  "version": "1.0.0",
+  "description": "Anchored first request: expose only shell + read (edit for fix work, write for build work) on a session's first request, then restore the full tool catalog and prompt after the first tool call.",
+  "type": "module",
+  "main": "anchor.mjs",
+  "exports": {
+    ".": "./anchor.mjs",
+    "./cordis.patch.yml": "./cordis.patch.yml",
+    "./icon": "./icon.svg",
+    "./locale/en.json": "./locale/en.json",
+    "./locale/zh.json": "./locale/zh.json"
+  },
+  "files": [
+    "anchor.mjs",
+    "cordis.patch.yml",
+    "icon.svg",
+    "locale",
+    "README.md",
+    "LICENSE"
+  ],
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    }
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/twstt/dsh-anchored-lite.git"
+  },
+  "homepage": "https://github.com/twstt/dsh-anchored-lite#readme",
+  "bugs": {
+    "url": "https://github.com/twstt/dsh-anchored-lite/issues"
+  },
+  "author": "twstt",
+  "keywords": [
+    "dsh-plugin",
+    "agent-preset",
+    "anchored",
+    "first-request",
+    "tool-bootstrap"
+  ],
+  "license": "MIT"
+}

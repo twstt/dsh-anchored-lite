@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "Anchored Lite",
+    "description": "Exposes only shell and read on a session's first request (plus edit for fix work and write for build work), then restores the full tool catalog and prompt after the first tool call."
+  }
+}
