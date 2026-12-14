@@ -13,6 +13,8 @@
 后续：完整工具目录 + 标准提示段 + 运行时上下文
 ```
 
+**场景化用法**（只读会话、打开即干活、首轮 A/B 实验、不适合的场景、如何验证收益）：见 [USAGE.md](USAGE.md)。
+
 ## 为什么不能直接照搬参考插件
 
 参考插件的安装逻辑（`index.js`）把预设文件复制到 `~/.dsh/.agent-presets/<id>/`，靠 DSH 的预设目录自动发现来生效。实测 0.2.x 与 0.3.x 都**不读取**该目录（应用内没有任何扫描 `.agent-presets` 的代码），所以参考插件在这些版本里是惰性的、从不触发。
@@ -86,6 +88,7 @@ plugin_manager({ action: "remove_bundle", target: "dsh-anchored-lite" })
 | --- | --- |
 | `anchor.mjs` | 行为插件：`inject = ['systemPrompt', 'agentPresets']`，纯函数导出供测试。 |
 | `cordis.patch.yml` | 两条 insert：预设声明 + 根级行为行（由 `scripts/gen-patch.mjs` 生成）。 |
+| `USAGE.md` | 场景化使用指南：只读会话、打开即干活、首轮 A/B 实验，含配置片段与验证方法。 |
 | `scripts/gen-patch.mjs` | 从已安装的 `dsh-web-app/presets/standard.patch.yml` 重新生成预设快照（升级 DSH 后运行）。 |
 | `scripts/check-yaml.mjs` | 用 js-yaml 解析 patch 并断言结构（行数、核心行、快照逐字节一致）。 |
 | `scripts/check-api.mjs` | 断言插件依赖的 DSH 契约仍在（`agentPresets` 服务、`agent/inbox/inserted`、`tools/pre-execute`、`PreToolDecision`、`system-prompt/assemble`、`plan:policy`、`exit_plan_mode`），升级后先跑它。 |
